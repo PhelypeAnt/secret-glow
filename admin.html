@@ -49,6 +49,10 @@ async function catalog(path,options={},binary=false){
   }catch{return {error:{message:'Não foi possível acessar o catálogo. Reabra o painel para renovar o login.'},status:503}}
 }
 const payloadRequest=(method,data)=>({method,headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+function notifyInventoryChanged(){
+  // A signal only; the storefront still reads all product data from D1.
+  try{localStorage.setItem('secretGlowInventoryUpdated',Date.now().toString(36)+'-'+Math.random().toString(36).slice(2))}catch{}
+}
 const categoryNames={conjuntos:'Conjuntos',soutias:'Sutiãs',calcinhas:'Calcinhas',pijamas:'Pijamas',cama:'Roupas de cama',camisas:'Camisas masculinas',cuecas:'Cuecas',meias:'Meias'};function parseSizes(text){const result=Object.create(null);for(const pair of text.split(',')){const [rawSize,rawCount]=pair.trim().split(':');const size=rawSize?.trim();const count=Number(rawCount);if(!size||!rawCount?.trim()||!Number.isInteger(count)||count<0||Object.hasOwn(result,size))throw new Error('Use tamanhos no formato P:2, M:3, G:1.');result[size]=count}if(!Object.keys(result).length)throw new Error('Informe ao menos um tamanho e sua quantidade.');return result}function slug(text){return text.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')}async function loadProducts(){const {data,error,status}=await catalog('/products');if(error){if(status===401||status===403){workspace.classList.add('hidden');signout.classList.add('hidden');panelStatus.classList.remove('hidden');panelStatus.textContent=error.message}else productsStatus.textContent=error.message;return false}products=data.products||[];document.getElementById('product-list').innerHTML=products.map(product=>`<article class="product-row"><img ${product.image_url.startsWith('/api/photos/')?'data-photo="'+safe(product.image_url)+'"':'src="'+safe(product.image_url)+'"'} alt=""><div><h3>${safe(product.name)} ${product.active?'':'· oculto'}</h3><p>${safe(categoryNames[product.category]||product.category)} · ${Number(product.price).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}${product.is_demo?' · preço de teste':''}</p><div class="stocks">${Object.entries(product.size_stock||{}).map(([size,qty])=>`<span class="stock-tag">${safe(size)}: ${qty}${Number(qty)>0?`<button type="button" data-sell="${safe(product.id)}" data-size="${safe(size)}">Vendeu 1</button>`:''}</span>`).join('')}</div></div><div class="actions"><button type="button" class="btn secondary" data-edit="${safe(product.id)}">Editar</button></div></article>`).join('')||'<p class="hint">Nenhum produto cadastrado.</p>';await adminThumbnails(document.getElementById('product-list'));return true}const orderList=document.getElementById('order-list'),orderStatus=document.getElementById('orders-status');
 const orderMoney=(cents)=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(cents/100);
 async function loadOrders(){
@@ -67,6 +71,7 @@ orderList.addEventListener('click',async e=>{
   const {error}=await catalog('/orders/'+b.dataset.order,payloadRequest('PATCH',{status:b.dataset.status}));
   orderStatus.textContent=error?error.message:b.dataset.status==='confirmed'?'Venda confirmada. Estoque atualizado.':'Pedido cancelado sem alterar o estoque.';
   if(error)b.disabled=false;
+  else if(b.dataset.status==='confirmed')notifyInventoryChanged();
   await loadOrders();await loadProducts();
 });
 let savingProduct=false,returnFocus=null;
@@ -143,6 +148,7 @@ form.addEventListener('submit',async event=>{
     saved=true;
   }finally{toggleProductSaving(false)}
   if(saved){
+    notifyInventoryChanged();
     // Keep keyboard focus visible when refreshing removes the edited row.
     if(returnFocus?.hasAttribute('data-edit'))returnFocus=addProduct;
     productDialog.close();
@@ -167,6 +173,7 @@ document.getElementById('product-list').addEventListener('click',async event=>{
     sell.disabled=false;
     return;
   }
+  notifyInventoryChanged();
   if(await loadProducts())productsStatus.textContent='Estoque '+product.name+' atualizado.';
 });
 async function enterPanel(){

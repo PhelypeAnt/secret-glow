@@ -51,11 +51,43 @@ function openCart(){cartDialog.hidden=false;document.body.style.overflow='hidden
 const catalogStatus=document.createElement('p');
 catalogStatus.className='catalog-demo-note';catalogStatus.setAttribute('role','status');catalogStatus.textContent='Carregando catálogo…';
 grid.before(catalogStatus);document.getElementById('cart-checkout').disabled=true;
+let inventoryRequest=0,inventorySnapshot='',lastViewRefresh=0;
 async function loadInventory(){
-  try{products=await fetchInventory();catalogReady=true;catalogStatus.textContent='';renderProducts();document.querySelector('.filter.active')?.click()}
-  catch{catalogStatus.textContent=catalogReady?'Não foi possível atualizar o catálogo agora.':'Catálogo indisponível no momento. Tente novamente.'}
+  const request=++inventoryRequest;
+  try{
+    const incoming=await fetchInventory();
+    if(request!==inventoryRequest)return;
+    catalogStatus.textContent='';
+    const snapshot=JSON.stringify(incoming);
+    if(catalogReady&&snapshot===inventorySnapshot)return;
+    const selectedSizes=new Map([...grid.querySelectorAll('.card')].map(card=>[
+      card.querySelector('[data-product-id]')?.dataset.productId,card.querySelector('.product-size-select')?.value
+    ]));
+    inventorySnapshot=snapshot;
+    products=incoming;catalogReady=true;renderProducts();
+    for(const card of grid.querySelectorAll('.card')){
+      const size=selectedSizes.get(card.querySelector('[data-product-id]')?.dataset.productId);
+      const select=card.querySelector('.product-size-select');
+      if(size&&select&&!select.disabled&&[...select.options].some(option=>option.value===size))select.value=size;
+    }
+    document.querySelector('.filter.active')?.click();
+  }catch{
+    if(request===inventoryRequest)catalogStatus.textContent=catalogReady?'Não foi possível atualizar o catálogo agora.':'Catálogo indisponível no momento. Tente novamente.';
+  }
 }
-loadInventory();setInterval(loadInventory,60000);
+function refreshVisibleInventory(){
+  const now=Date.now();
+  if(document.hidden||now-lastViewRefresh<500)return;
+  lastViewRefresh=now;
+  loadInventory();
+}
+window.addEventListener('storage',event=>{
+  if(event.key==='secretGlowInventoryUpdated'&&event.newValue)loadInventory();
+});
+window.addEventListener('focus',refreshVisibleInventory);
+document.addEventListener('visibilitychange',refreshVisibleInventory);
+window.addEventListener('pageshow',event=>{if(event.persisted)refreshVisibleInventory()});
+loadInventory();setInterval(refreshVisibleInventory,30000);
 document.querySelectorAll('.ig-link').forEach(link=>link.href=CONFIG.instagram);document.getElementById('year').textContent=new Date().getFullYear();document.querySelectorAll('.wa-link').forEach(link=>{const product=link.dataset.product;const msg=link.dataset.review?'Olá! Já comprei na Secret Glow e gostaria de compartilhar minha experiência com o atendimento.':product?`Olá! Vi a peça "${product}" no site da Secret Glow e gostaria de saber tamanhos e disponibilidade.`:'Olá! Conheci a Secret Glow pelo site e gostaria de conhecer as peças disponíveis.';link.href=`https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(msg)}`});document.querySelectorAll('.filter').forEach(button=>button.addEventListener('click',()=>{document.querySelector('.filter.active')?.classList.remove('active');button.classList.add('active');const filter=button.dataset.filter;let visible=0;document.querySelectorAll('.card').forEach(card=>{const category=card.dataset.category;const match=filter==='all'||(filter==='lingerie'?['conjuntos','soutias','calcinhas'].includes(category):category===filter);card.hidden=!match;if(match)visible++});const empty=document.querySelector('.category-empty');empty.hidden=visible>0;empty.querySelector('strong').textContent=button.textContent.trim()}));const reviewTrack=document.querySelector('.review-track');const reviewGroup=reviewTrack?.querySelector('.review-group');const motionButton=document.querySelector('.motion-toggle');const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');let reviewWidth=0,reviewOffset=0,lastFrame=0,reviewPaused=reducedMotion.matches;const reviewClone=reviewTrack?.querySelector('.review-group[aria-hidden="true"]');if(reviewGroup&&reviewClone)reviewClone.innerHTML=reviewGroup.innerHTML;const measureReviews=()=>{if(!reviewGroup)return;const width=reviewGroup.getBoundingClientRect().width;if(width>0){if(reviewWidth>0)reviewOffset=reviewOffset/reviewWidth*width;reviewWidth=width;reviewOffset%=reviewWidth}};measureReviews();window.addEventListener('resize',measureReviews,{passive:true});if('ResizeObserver'in window&&reviewGroup)new ResizeObserver(measureReviews).observe(reviewGroup);if(document.fonts?.ready)document.fonts.ready.then(measureReviews);const setReviewPaused=paused=>{reviewPaused=paused;if(motionButton){motionButton.setAttribute('aria-pressed',String(paused));motionButton.textContent=paused?'Retomar movimento':'Pausar movimento'}};setReviewPaused(reviewPaused);motionButton?.addEventListener('click',()=>setReviewPaused(!reviewPaused));if(reducedMotion.addEventListener)reducedMotion.addEventListener('change',event=>{if(event.matches)setReviewPaused(true)});else if(reducedMotion.addListener)reducedMotion.addListener(event=>{if(event.matches)setReviewPaused(true)});function animateReviews(timestamp){if(!lastFrame)lastFrame=timestamp;const seconds=Math.min((timestamp-lastFrame)/1000,.05);lastFrame=timestamp;if(!reviewPaused&&reviewWidth>0)reviewOffset=(reviewOffset+45*seconds)%reviewWidth;if(reviewTrack)reviewTrack.style.transform=`translate3d(${-reviewOffset}px,0,0)`;requestAnimationFrame(animateReviews)}if(reviewTrack&&reviewGroup)requestAnimationFrame(animateReviews);
 </script></body></html>
 
