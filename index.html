@@ -25,19 +25,27 @@ const cartDialog=document.getElementById('cart-dialog');const cartItemsNode=docu
 function openCart(){cartDialog.hidden=false;document.body.style.overflow='hidden';document.querySelector('[data-close-cart]').focus()}function closeCart(){cartDialog.hidden=true;document.body.style.overflow=''}document.querySelectorAll('[data-open-cart]').forEach(button=>button.addEventListener('click',openCart));document.querySelectorAll('[data-close-cart]').forEach(button=>button.addEventListener('click',closeCart));cartDialog.addEventListener('click',event=>{if(event.target===cartDialog)closeCart()});document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!cartDialog.hidden)closeCart()});grid.addEventListener('click',event=>{const button=event.target.closest('.add-to-cart');if(!button||button.disabled)return;const size=button.closest('.card').querySelector('.product-size-select').value;const item=cart.find(entry=>entry.id===button.dataset.productId&&entry.size===size);const stock=Number(CONFIG.products[button.dataset.productId].size_stock?.[size]||0);if(item&&item.qty>=stock){button.textContent='Limite do estoque';setTimeout(()=>button.textContent='Adicionar',1300);return}if(item)item.qty++;else cart.push({id:button.dataset.productId,size,qty:1});renderCart();button.textContent='Adicionado!';setTimeout(()=>button.textContent='Adicionar',1100)});cartItemsNode.addEventListener('click',event=>{const qtyButton=event.target.closest('[data-qty]');const removeButton=event.target.closest('[data-key].remove-item');if(qtyButton){const [id,size]=qtyButton.dataset.key.split('|');const item=cart.find(entry=>entry.id===id&&entry.size===size);if(item)item.qty+=Number(qtyButton.dataset.qty);cart=cart.filter(entry=>entry.qty>0);renderCart()}if(removeButton){const [id,size]=removeButton.dataset.key.split('|');cart=cart.filter(entry=>entry.id!==id||entry.size!==size);renderCart()}});document.getElementById('cart-checkout').addEventListener('click',async()=>{
   if(!cart.length)return;
   const button=document.getElementById('cart-checkout');button.disabled=true;
+  let storageKey='secretGlowPendingOrder';
   try {
-    const current=await fetchInventory();
-    const snapshot=cart.map(item=>({item,product:current.find(p=>p.id===item.id)}));
-    if(snapshot.some(({item,product})=>!product||Number(product.size_stock?.[item.size]||0)<item.qty)){
-      alert('O estoque mudou. Confira os itens e tente novamente.');
-      products=current;renderProducts();return;
+    const items=cart.map(({id,size,qty})=>({id,size,qty}));
+    const signature=JSON.stringify([...items].sort((a,b)=>(a.id+'|'+a.size).localeCompare(b.id+'|'+b.size)));
+    let previous=null;
+    try{previous=JSON.parse(localStorage.getItem(storageKey)||'null')}catch{}
+    const recent=previous&&Date.now()-previous.created<86_400_000;
+    const id=recent&&previous.signature===signature?previous.id:crypto.randomUUID();
+    try{localStorage.setItem(storageKey,JSON.stringify({id,signature,created:recent&&previous.id===id?previous.created:Date.now()}))}catch{}
+    const response=await fetch('/api/orders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,items})});
+    const data=await response.json();
+    if(!response.ok){
+      if(response.status===409){try{localStorage.removeItem(storageKey)}catch{};await loadInventory()}
+      alert(data.error||'Não foi possível registrar o pedido.');return;
     }
-    const cents=snapshot.reduce((sum,{item,product})=>sum+Math.round(product.price*100)*item.qty,0);
-    const lines=snapshot.map(({item,product})=>`• ${item.qty}x ${product.name} (tamanho ${item.size}) — ${fmt(product.price*item.qty)}\n  Foto: ${new URL(productImage(product),location.origin+'/').href}`);
-    const demo=snapshot.some(({product})=>product.is_demo);
-    const message=`Olá! Quero fazer este pedido na Secret Glow:\n\n${lines.join('\n')}\n\nSubtotal: ${fmt(cents/100)}\nFrete: ${fmt(CONFIG.shipping)}\nTOTAL: ${fmt(cents/100+CONFIG.shipping)}${demo?'\n\n*Valores demonstrativos para teste; por favor, confirme preços e disponibilidade.*':''}`;
+    const order=data.order;
+    const lines=order.items.map(i=>`• ${i.qty}x ${i.name} (tamanho ${i.size}) — ${fmt(i.unit_cents*i.qty/100)}\n  Foto: ${new URL(i.image_url,location.origin+'/').href}`);
+    const demo=order.items.some(i=>i.is_demo);
+    const message=`Olá! Quero fazer este pedido na Secret Glow:\n\nCódigo: ${order.id}\n${lines.join('\n')}\n\nSubtotal: ${fmt(order.subtotal_cents/100)}\nFrete: ${fmt(order.shipping_cents/100)}\nTOTAL: ${fmt((order.subtotal_cents+order.shipping_cents)/100)}\n\nEstoque sujeito a confirmação da loja.${demo?'\n\n*Valores demonstrativos para teste; por favor, confirme preços e disponibilidade.*':''}`;
     location.assign(`https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(message)}`);
-  } catch { alert('Não foi possível conferir o estoque. Tente novamente.'); }
+  } catch { alert('Não foi possível registrar o pedido. Tente novamente.'); }
   finally {button.disabled=!cart.length}
 });
 const catalogStatus=document.createElement('p');
