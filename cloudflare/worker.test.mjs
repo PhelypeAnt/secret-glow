@@ -18,8 +18,11 @@ function session(overrides={}) {
 }
 function useAccess(t) {
   const old=globalThis.fetch;
-  globalThis.fetch=async (url, options)=>String(url)===issuer+'/cdn-cgi/access/certs'
-    ? Response.json({keys:[jwk]}) : old(url,options);
+  globalThis.fetch=async (url, options)=>{
+    if(String(url)!==issuer+'/cdn-cgi/access/certs')return old(url,options);
+    assert.equal(options.redirect,'manual');
+    return Response.json({keys:[jwk]});
+  };
   t.after(()=>{globalThis.fetch=old});
 }
 const jpeg=Uint8Array.of(255,216,255,224,255,217);
@@ -122,4 +125,22 @@ test('pedido idempotente e concorrente sem baixa parcial; proteção do admin e 
   assert.deepEqual(['a','b','c'].map(stock),firstWon?[0,1,1]:[0,2,0]); // duplicate confirmation cannot debit twice
   assert.equal((await req('/painel/api/orders/'+(firstWon?second.id:first.id),'PATCH',{status:'cancelled'},token())).status,200);
   assert.equal((await req('/painel/api/orders','GET',undefined,token())).status,200);
+});
+
+test('a validação do acesso não segue redirecionamento do servidor de chaves',async(t)=>{
+  const otherIssuer='https://fixture-redirect.cloudflareaccess.com';
+  const oldFetch=globalThis.fetch;
+  let calls=0;
+  globalThis.fetch=async (url, options)=>{
+    assert.equal(String(url),otherIssuer+'/cdn-cgi/access/certs');
+    assert.equal(options.redirect,'manual');
+    calls++;
+    return new Response(null,{status:302,headers:{Location:'https://untrusted.example/keys'}});
+  };
+  t.after(()=>{globalThis.fetch=oldFetch});
+  const env={DB:database(),ACCESS_ISSUER:otherIssuer,ACCESS_AUD:audience};
+  const headers={'Cf-Access-Jwt-Assertion':session({iss:otherIssuer})};
+  const response=await worker.fetch(new Request(origin+'/painel/api/access',{headers}),env);
+  assert.equal(response.status,503);
+  assert.equal(calls,1);
 });

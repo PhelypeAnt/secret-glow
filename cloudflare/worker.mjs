@@ -28,8 +28,10 @@ function jwtJson(value) {
 async function accessKeys(issuer) {
   const saved=jwksCache.get(issuer);
   if(saved?.until>Date.now())return saved.keys;
+  // Workers may reject redirect:'error' without a compatibility flag. Manual
+  // mode never follows a redirect; only a 2xx from the configured issuer is accepted.
   const response=await fetch(issuer+'/cdn-cgi/access/certs',{
-    headers:{Accept:'application/json'},redirect:'error',signal:AbortSignal.timeout(5000)
+    headers:{Accept:'application/json'},redirect:'manual',signal:AbortSignal.timeout(5000)
   });
   if(!response.ok)throw new Error('Signing keys unavailable');
   const body=await response.json();
