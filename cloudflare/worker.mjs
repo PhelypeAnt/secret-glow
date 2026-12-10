@@ -14,36 +14,59 @@ const viewProduct = (row, admin=false) => {
 const isProductId = (value) => typeof value === 'string' && value.length <= 120 && PRODUCT_ID.test(value);
 const validImage = (value) => typeof value === 'string' && (/^(?:\/?images\/[a-z0-9_-]+\.(?:jpg|jpeg|png|webp)|\/api\/photos\/[a-f0-9]{32})$/i.test(value));
 
-function hasAal2(authorization,userId){
-  try{
-    const claim=authorization.slice(7).split('.')[1].replaceAll('-','+').replaceAll('_','/');
-    const payload=JSON.parse(atob(claim));
-    return payload.sub===userId && payload.aal==='aal2';
-  }catch{return false}
+const jwksCache=new Map();
+const JWT_CLOCK_SKEW=30;
+
+function jwtBytes(value) {
+  if(typeof value!=='string'||!/^[A-Za-z0-9_-]+$/.test(value))throw new Error('Invalid base64url');
+  return Uint8Array.from(atob(value.replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt(0));
+}
+function jwtJson(value) {
+  return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(jwtBytes(value)));
 }
 
-async function managerStatus(req, env) {
-  const authorization=req.headers.get('Authorization');
-  if (!authorization?.startsWith('Bearer ')) return 401;
-  if (!env.AUTH_URL || !env.AUTH_PUBLISHABLE_KEY) return 503;
-  const options={headers:{authorization,apikey:env.AUTH_PUBLISHABLE_KEY},redirect:'error',signal:AbortSignal.timeout(5000)};
-  const check=await fetch(new URL('/auth/v1/user',env.AUTH_URL),options);
-  if (check.status===401 || check.status===403) return 401;
-  if (!check.ok) return 503;
-  const user=await check.json();
-  if (!/^[a-f\d-]{36}$/i.test(user.id??'')) return 401;
-  // Preserve the existing manager allowlist; do not grant access to every authenticated user.
-  const url=new URL('/rest/v1/store_managers',env.AUTH_URL);
-  url.searchParams.set('select','user_id');
-  url.searchParams.set('user_id','eq.'+user.id);
-  url.searchParams.set('limit','1');
-  const result=await fetch(url,options);
-  if (!result.ok) return result.status===403 ? 403 : 503;
-  if(!(await result.json()).some(row=>row.user_id===user.id))return 403;
-  const requiresMfa=env.REQUIRE_MANAGER_MFA==='true'||user.factors?.some(f=>f.status==='verified');
-  // The exact Bearer token was verified by the issuer's /user API above.
-  if(requiresMfa && !hasAal2(authorization,user.id))return 428;
-  return 200;
+async function accessKeys(issuer) {
+  const saved=jwksCache.get(issuer);
+  if(saved?.until>Date.now())return saved.keys;
+  const response=await fetch(issuer+'/cdn-cgi/access/certs',{
+    headers:{Accept:'application/json'},redirect:'error',signal:AbortSignal.timeout(5000)
+  });
+  if(!response.ok)throw new Error('Signing keys unavailable');
+  const body=await response.json();
+  if(!Array.isArray(body.keys)||!body.keys.length)throw new Error('Signing keys unavailable');
+  jwksCache.set(issuer,{keys:body.keys,until:Date.now()+60_000});
+  return body.keys;
+}
+
+async function managerStatus(req,env) {
+  const token=req.headers.get('Cf-Access-Jwt-Assertion');
+  if(!token||token.length>16384)return 401;
+  const issuer=env.ACCESS_ISSUER, aud=env.ACCESS_AUD;
+  if(typeof issuer!=='string'||!/^https:\/\/[a-z\d-]+\.cloudflareaccess\.com$/.test(issuer)||!aud)return 503;
+  let parts,claims,header,signature;
+  try {
+    parts=token.split('.');
+    if(parts.length!==3)return 401;
+    header=jwtJson(parts[0]);claims=jwtJson(parts[1]);signature=jwtBytes(parts[2]);
+    if(header.alg!=='RS256'||typeof header.kid!=='string'||header.kid.length>128||signature.length<256)return 401;
+    const now=Math.floor(Date.now()/1000);
+    if(claims.iss!==issuer||!Array.isArray(claims.aud)||!claims.aud.includes(aud)||
+      !Number.isSafeInteger(claims.exp)||claims.exp<=now||
+      (claims.nbf!==undefined&&(!Number.isSafeInteger(claims.nbf)||claims.nbf>now+JWT_CLOCK_SKEW))||
+      (claims.iat!==undefined&&(!Number.isSafeInteger(claims.iat)||claims.iat>now+JWT_CLOCK_SKEW))||
+      typeof claims.email!=='string'||!claims.email.includes('@')||claims.email.length>254)return 401;
+  }catch{return 401}
+  let verified;
+  try {
+    const jwk=(await accessKeys(issuer)).find(key=>key.kid===header.kid&&key.kty==='RSA'&&(!key.alg||key.alg==='RS256'));
+    if(!jwk)return 401;
+    const key=await crypto.subtle.importKey('jwk',jwk,{name:'RSASSA-PKCS1-v1_5',hash:'SHA-256'},false,['verify']);
+    verified=await crypto.subtle.verify('RSASSA-PKCS1-v1_5',key,signature,new TextEncoder().encode(parts[0]+'.'+parts[1]));
+  }catch{return 503}
+  if(!verified)return 401;
+  const manager=await env.DB.prepare('SELECT 1 AS allowed FROM managers WHERE email=? AND enabled=1')
+    .bind(claims.email.toLowerCase()).first();
+  return manager?200:403;
 }
 
 async function readBody(req, max) {
@@ -218,19 +241,20 @@ async function readPhoto(req,env,admin){
 }
 
 async function route(req,env) {
-  const url=new URL(req.url), path=url.pathname, method=req.method;
+  const url=new URL(req.url), method=req.method;
+  const panelApi=url.pathname.startsWith('/painel/api/');
+  const path=panelApi?url.pathname.replace('/painel/api/','/api/admin/'):url.pathname;
   if (path==='/api/products' && method==='GET') {
     const {results}=await env.DB.prepare(SELECT+' WHERE active = 1 ORDER BY created_at,rowid').all();
     return json({products:results.map(row=>viewProduct(row))});
   }
   if (path==='/api/orders'&&method==='POST') return registerOrder(req,env);
   if (path.startsWith('/api/photos/') && ['GET','HEAD'].includes(method)) return readPhoto(req,env,false);
-  if (path.startsWith('/api/admin/')) {
+  if (panelApi) {
     if (method!=='GET' && req.headers.get('Origin')!==url.origin) return error('Origem não autorizada.',403);
     const status=await managerStatus(req,env);
-    if (status!==200) return error(status===401?'Entre para acessar o painel.':
-      status===403?'Esta conta não está autorizada a gerenciar a loja.':
-      status===428?'Confirme o segundo fator para acessar o painel.':'Não foi possível conferir o acesso.',status);
+    if (status!==200) return error(status===401?'Entre pelo Cloudflare Access para acessar o painel.':
+      status===403?'Esta conta não está autorizada a gerenciar a loja.':'Não foi possível conferir o acesso.',status);
     if(path==='/api/admin/access'&&method==='GET')return json({ok:true});
     if (path==='/api/admin/products' && method==='GET') {
       const {results}=await env.DB.prepare(SELECT+' ORDER BY created_at,rowid').all();
@@ -280,8 +304,11 @@ async function route(req,env) {
 
 export default {
   async fetch(req,env) {
-    const path=new URL(req.url).pathname;
-    if (!path.startsWith('/api/')) return env.ASSETS.fetch(req);
+    const url=new URL(req.url), path=url.pathname;
+    if(path==='/admin'||path==='/admin.html'||path==='/admin/') {
+      return new Response(null,{status:302,headers:{Location:url.origin+'/painel','Cache-Control':'no-store'}});
+    }
+    if (!path.startsWith('/api/')&&!path.startsWith('/painel/api/')) return env.ASSETS.fetch(req);
     try {return await route(req,env);}
     catch(e) {
       if (e instanceof RangeError) return error('Arquivo ou conteúdo grande demais.',413);

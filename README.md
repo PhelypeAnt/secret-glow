@@ -1,14 +1,6 @@
 # Secret Glow
+Vitrine pública e painel de estoque da Secret Glow. A aplicação roda no Cloudflare Workers. O Cloudflare D1 mantém catálogo, fotos novas, pedidos e a lista de gerentes. O login do painel é feito pelo Cloudflare Access.
 
-Landing page da loja Secret Glow, feita em HTML, CSS e JavaScript sem etapa de build.
-
-## Visualizar localmente
-
-Abra `index.html` no navegador. As fotos dos produtos ficam em `images/` e são carregadas por caminhos relativos.
-
-## Personalizar
-
-- Atualize os textos e nomes dos produtos em `index.html`.
-- Troque as fotos dentro de `images/` mantendo os nomes ou ajuste os caminhos no HTML.
-- O WhatsApp e o Instagram já estão configurados nos links da página.
-- As avaliações são exemplos fictícios e devem ser substituídas por depoimentos reais antes de divulgar a página.
+- Vitrine: <https://secret-glow.secret-glow-phelype.workers.dev/>
+- Painel: <https://secret-glow.secret-glow-phelype.workers.dev/painel>
+- Implantação, testes e permissões: [cloudflare/README.md](cloudflare/README.md).

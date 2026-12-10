@@ -1,21 +1,19 @@
 # Secret Glow na Cloudflare
 
-- Vitrine: https://secret-glow.secret-glow-phelype.workers.dev/
-- Painel: https://secret-glow.secret-glow-phelype.workers.dev/admin.html
-- Worker: `secret-glow`. Banco: `secret-glow-catalog`, vinculado como `DB`.
-- A migração SQL está em `migrations/0001_catalog.sql`. O catálogo copiado é o conjunto visível que a API pública do Supabase fornecia. Produtos ocultos, se existirem, precisam de uma exportação autenticada e migração separada; não rode uma nova cópia por cima de preços ou estoques já alterados no D1.
-- O checkout consulta o estoque atual e abre uma mensagem no WhatsApp com os itens e as URLs das fotos. Ele não registra pagamento nem dá baixa automática.
-- O Supabase Auth e a lista de gerentes continuam autorizando o painel. O catálogo, preços, tamanhos, estoque e novas fotos ficam no D1. O painel antigo no GitHub Pages continua usando o banco antigo; altere o catálogo pelo painel da Cloudflare para refletir as mudanças no novo site.
-- No Supabase, verifique se o URL do painel da Cloudflare está na lista de URLs de redirecionamento antes de usar recuperação de senha ou convites na nova origem. Não retire a URL anterior enquanto houver usuários nela. A versão de teste pede aos buscadores para não indexar.
-- A vitrine consulta o D1 ao carregar, a cada minuto e antes de abrir o pedido; não usa mais a conexão Realtime do Supabase. Fotos novas aceitam JPG, PNG e WebP de até 1 MB; para catálogos maiores, considere Cloudflare R2.
-- Rode `node --test cloudflare/worker.test.mjs` com Node compatível com `node:sqlite` (Node 22.13+). O teste usa SQLite em memória e simula o serviço de autenticação, sem mexer no estoque publicado.
-- Para publicar uma atualização, use os [uploads diretos de arquivos estáticos do Cloudflare Workers](https://developers.cloudflare.com/workers/static-assets/direct-upload/) e a [API de upload do Worker](https://developers.cloudflare.com/workers/configuration/multipart-upload-metadata/). Inclua apenas `index.html`, `admin.html`, `supabase-config.js`, `robots.txt` e `images/` nos arquivos públicos. Carregue `cloudflare/worker.mjs` como módulo, vincule `DB` ao banco existente, `ASSETS` aos arquivos estáticos e preserve os bindings `AUTH_URL` e `AUTH_PUBLISHABLE_KEY`. Não use chave privada do Supabase nem token da Cloudflare no repositório.
+- Vitrine: <https://secret-glow.secret-glow-phelype.workers.dev/>
+- Painel: <https://secret-glow.secret-glow-phelype.workers.dev/painel>
+- Worker: `secret-glow`. Banco D1: `secret-glow-catalog`. Use `node --test cloudflare/worker.test.mjs` com Node 22.13 ou mais novo para validar usando um banco de teste em memória.
 
-## Reforço de estoque, pedidos e acesso
+## Banco e operação
 
-- A vitrine cria um **pedido pendente** antes de abrir o WhatsApp. O código é incluído na mensagem. Ele não reserva estoque, não registra pagamento, não dispara mensagem por conta própria e expira em 24 horas. O servidor guarda só código, itens, valores, estado e datas, sem telefone ou nome do comprador. Repetir a mesma tentativa não duplica o pedido.
-- No painel, confirme apenas após acertar a venda. O D1 confere e baixa todos os itens em uma única operação. Se dois pedidos disputam a última unidade, só um é confirmado; a falha não dá baixa parcial. Cancelar um pendente não baixa estoque. Use `Vendeu 1` apenas para vendas fora deste fluxo.
-- Aplique `migrations/0002_orders.sql` **uma vez**, após `0001_catalog.sql` e antes da versão nova do Worker. A migração preserva os produtos. Vincule `ORDER_RATE` (Workers Rate Limiting, namespace `68143`, limite 20 por 60 s) para limitar novas tentativas por IP na borda; nenhuma regra de estoque depende desse limite aproximado.
-- A administração não tem rota de exclusão. Novos uploads continuam restritos a gerentes, a JPG/PNG/WebP de até 1 MB. Uma foto enviada só é pública quando vinculada a um produto ativo; fotos de catálogo que já estavam no GitHub continuam sendo arquivos públicos. A rota de fotos não lista arquivos. O SDK do Supabase está fixado em `2.120.0` com verificação de integridade (SRI). Atualize versão e SHA-384 juntos.
-- Para ativar MFA, entre no painel, selecione **Ativar verificação em duas etapas**, escaneie com um autenticador e digite o código. Depois de verificado, o painel exige o segundo fator dessa conta. A exigência universal (`REQUIRE_MANAGER_MFA=true`) deve ser ativada só após confirmar que todos os gerentes legítimos conseguem entrar; o TOTP usa a configuração de autenticação do projeto Supabase. Nunca compartilhe o QR, o código, a senha ou chaves privadas por chat.
-- Para entrega de e-mail de produção, use [SMTP próprio no Supabase](https://supabase.com/docs/guides/auth/auth-smtp) e confirme o endereço de remetente, DNS do domínio e a URL de retorno `https://secret-glow.secret-glow-phelype.workers.dev/admin`. Teste com uma conta autorizada, preserve a URL anterior enquanto em uso e não armazene credenciais no Git.
+Aplique as migrações SQL em ordem: `0001_catalog.sql` (catálogo e fotos), `0002_orders.sql` (pedidos, concorrência e validação) e `0003_managers.sql` (lista de gerentes). No D1 existente, não reaplique as primeiras migrações nem copie dados demonstrativos por cima do estoque vigente. A cópia inicial trouxe os seis produtos visíveis no catálogo anterior; registros privados, se existirem, exigem exportação separada autorizada. Não houve migração de senhas, contas ou segredos.
+
+O checkout registra um pedido pendente no D1 e inclui o código, valores e links das fotos na mensagem do WhatsApp. Abrir o WhatsApp não significa venda, não dispara uma mensagem por conta própria e não reserva estoque. Pendentes expiram após 24 horas. Ao confirmar a venda no painel, o D1 confere e baixa todos os itens de forma atômica. Se faltar uma peça, nada é baixado. Para vendas fora do site, use **Vendeu 1**.
+
+Fotos novas são restritas a JPG/PNG/WebP de até 1 MB e só ficam públicas enquanto ligadas a um produto ativo. Fotos originais são arquivos estáticos públicos. A API do painel não tem rota de exclusão.
+
+## Acesso e implantação
+
+O Cloudflare Access protege o caminho `/painel` e suas subrotas. O Worker valida a assinatura, emissor, audiência e validade do token do Access e confere a lista `managers` do D1. Para permitir um gerente, autorize apenas o e-mail confirmado na política de Access e no D1; para revogar, desabilite primeiro no D1 e retire da política. Nunca publique e-mails de gerentes ou tokens no GitHub. O login é pelo código do Cloudflare Access, sem SMTP próprio ou armazenamento de senha. O endereço antigo `/admin` redireciona para o painel novo na versão migrada.
+
+Para publicar via [Workers API](https://developers.cloudflare.com/workers/static-assets/direct-upload/), vincule `DB` ao D1 existente, `ASSETS` aos arquivos estáticos e `ORDER_RATE` à política de limite de pedidos já configurada. Configure `ACCESS_ISSUER` (URL HTTPS do time `cloudflareaccess.com`, sem barra final) e `ACCESS_AUD` (a audiência do aplicativo de Access). Publique apenas `index.html`, `admin.html` com caminho público `/painel.html`, `robots.txt` e `images/`. Aplique a migração de permissões e valide o Access antes de promover a versão do Worker. Mantenha a vitrine pública; não aplique Access ao domínio inteiro.
