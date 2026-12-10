@@ -13,6 +13,10 @@
 .card.is-sold-out .product-image img{filter:grayscale(1);opacity:.88}
 .product-sold-out-badge{position:absolute;top:12px;left:12px;padding:5px 11px;border-radius:999px;background:#faf8f3;color:#282428;font-size:11px;font-weight:600;line-height:1.35;letter-spacing:.02em}
 .card.is-sold-out .add-to-cart:disabled{border-color:#ffffff26;color:var(--muted);background:transparent;cursor:default}
+.qty-controls button:disabled{opacity:.45;cursor:default}
+.cart-item .cart-stock-limit{margin-top:6px;font-size:11px;color:#dbc7b2}
+#cart-stock-notice{font-size:12px;color:#f2dfc1;line-height:1.5}
+#cart-stock-notice:empty{display:none}
 </style></head>
 <body>
 <header class="nav"><a class="brand" href="#inicio" aria-label="Secret Glow início">secret <em>glow</em></a><nav class="links" aria-label="Navegação principal"><a href="#colecao">Coleção</a><a href="#sobre">Nossa essência</a><a href="#avaliacoes">Avaliações</a><a href="#contato">Contato</a></nav><button class="nav-cart" type="button" data-open-cart aria-label="Abrir carrinho">Sacola <span class="cart-count" aria-live="polite">0</span></button><a class="nav-cta wa-link" href="#" target="_blank" rel="noopener">Fale com a gente <span></span></a></header>
@@ -22,14 +26,112 @@
 <section class="section about" id="sobre"><div class="about-visual" role="img" aria-label="Retrato editorial de moda feminina"></div><div class="about-copy"><div class="eyebrow">A essência Secret Glow</div><h2>O brilho começa <em>em você.</em></h2><p>A Secret Glow nasceu para celebrar a beleza que é sua. A gente acredita que lingerie não é só o que se veste — é como você se sente ao vestir.</p><p>Por isso, cada escolha é feita para valorizar as suas curvas, respeitar o seu estilo e acompanhar os seus momentos. Conte com a gente para encontrar aquela peça que tem tudo a ver com você.</p><div class="about-sign">Com carinho, Secret Glow</div></div></section>
 <section class="section reviews" id="avaliacoes"><div class="section-head"><div class="eyebrow">Vozes que inspiram</div><h2>A sua experiência <em style="color:var(--pink);font-weight:500">importa.</em></h2><p>Avaliações de exemplo para mostrar como este espaço pode ficar. Todos os depoimentos abaixo são fictícios.</p></div><div class="review-carousel" aria-label="Carrossel de avaliações demonstrativas"><div class="review-track"><div class="review-group"><article class="review-card"><div class="review-box"><span class="demo-label">Exemplo fictício</span><div class="stars" aria-label="5 de 5 estrelas">★★★★★</div><blockquote>“Fui muito bem atendida e adorei a delicadeza em cada detalhe. Me senti super à vontade para escolher.”</blockquote><p class="review-author">Cliente de exemplo <span>· avaliação demonstrativa</span></p></div></article><article class="review-card"><div class="review-box"><span class="demo-label">Exemplo fictício</span><div class="stars" aria-label="5 de 5 estrelas">★★★★★</div><blockquote>“A peça é linda e veste muito bem. O atendimento pelo WhatsApp foi atencioso do começo ao fim.”</blockquote><p class="review-author">Cliente de exemplo <span>· avaliação demonstrativa</span></p></div></article><article class="review-card"><div class="review-box"><span class="demo-label">Exemplo fictício</span><div class="stars" aria-label="5 de 5 estrelas">★★★★★</div><blockquote>“Gostei muito da variedade e da ajuda para encontrar o modelo que combinava comigo.”</blockquote><p class="review-author">Cliente de exemplo <span>· avaliação demonstrativa</span></p></div></article><article class="review-card"><div class="review-box"><span class="demo-label">Exemplo fictício</span><div class="stars" aria-label="5 de 5 estrelas">★★★★★</div><blockquote>“Foi fácil tirar minhas dúvidas e escolher meu conjunto. Amei a renda e o caimento.”</blockquote><p class="review-author">Cliente de exemplo <span>· avaliação demonstrativa</span></p></div></article><article class="review-card"><div class="review-box"><span class="demo-label">Exemplo fictício</span><div class="stars" aria-label="5 de 5 estrelas">★★★★★</div><blockquote>“Atendimento carinhoso e peça linda. Já fiquei de olho em outras cores para a próxima compra.”</blockquote><p class="review-author">Cliente de exemplo <span>· avaliação demonstrativa</span></p></div></article></div><div class="review-group" aria-hidden="true"><article class="review-card"><div class="review-box"><span class="demo-label">Exemplo fictício</span><div class="stars">★★★★★</div><blockquote>“Fui muito bem atendida e adorei a delicadeza em cada detalhe. Me senti super à vontade para escolher.”</blockquote><p class="review-author">Cliente de exemplo <span>· avaliação demonstrativa</span></p></div></article><article class="review-card"><div class="review-box"><span class="demo-label">Exemplo fictício</span><div class="stars">★★★★★</div><blockquote>“A peça é linda e veste muito bem. O atendimento pelo WhatsApp foi atencioso do começo ao fim.”</blockquote><p class="review-author">Cliente de exemplo <span>· avaliação demonstrativa</span></p></div></article><article class="review-card"><div class="review-box"><span class="demo-label">Exemplo fictício</span><div class="stars">★★★★★</div><blockquote>“Gostei muito da variedade e da ajuda para encontrar o modelo que combinava comigo.”</blockquote><p class="review-author">Cliente de exemplo <span>· avaliação demonstrativa</span></p></div></article><article class="review-card"><div class="review-box"><span class="demo-label">Exemplo fictício</span><div class="stars">★★★★★</div><blockquote>“Foi fácil tirar minhas dúvidas e escolher meu conjunto. Amei a renda e o caimento.”</blockquote><p class="review-author">Cliente de exemplo <span>· avaliação demonstrativa</span></p></div></article><article class="review-card"><div class="review-box"><span class="demo-label">Exemplo fictício</span><div class="stars">★★★★★</div><blockquote>“Atendimento carinhoso e peça linda. Já fiquei de olho em outras cores para a próxima compra.”</blockquote><p class="review-author">Cliente de exemplo <span>· avaliação demonstrativa</span></p></div></article></div></div><div class="carousel-controls"><button class="motion-toggle" type="button" aria-pressed="false">Pausar movimento</button><span>Exemplos demonstrativos</span></div></div><div class="review-action"><p>Já comprou com a gente? Conte como foi sua experiência.</p><a class="btn secondary wa-link" data-review="true" href="#" target="_blank" rel="noopener">Avaliar atendimento <span></span></a></div></section><section class="contact" id="contato"><div class="eyebrow" style="justify-content:center">Estamos por aqui</div><h2>Vamos encontrar a sua<br><em style="color:var(--pink);font-weight:500">próxima peça?</em></h2><p>Tire dúvidas, consulte tamanhos ou encomende pelo WhatsApp.</p><div class="contact-actions"><a class="btn wa-link" href="#" target="_blank" rel="noopener">Chamar no WhatsApp <span></span></a><a class="btn secondary ig-link" href="https://www.instagram.com/secretglow_doce_momentos/" target="_blank" rel="noopener">Acesse nosso Instagram <span></span></a></div></section></main>
 <footer class="footer"><a class="brand" href="#inicio">secret <em style="color:var(--pink);font-style:normal">glow</em></a><div>© <span id="year"></span> Secret Glow. Feito para você.</div><div class="footer-links"><a class="ig-link" href="https://www.instagram.com/secretglow_doce_momentos/" target="_blank" rel="noopener">Instagram </a><a href="/painel">Área da loja</a><a href="#inicio">Voltar ao topo </a></div></footer><a class="whatsapp-float wa-link" href="#" target="_blank" rel="noopener" aria-label="Chamar a Secret Glow pelo WhatsApp">◔</a>
-<div class="cart-overlay" id="cart-dialog" hidden><section class="cart-panel" role="dialog" aria-modal="true" aria-labelledby="cart-title"><div class="cart-head"><h2 id="cart-title">Sua sacola</h2><button class="cart-close" type="button" data-close-cart aria-label="Fechar sacola">×</button></div><p class="cart-demo-note">Valores demonstrativos para teste. Confirme os preços reais com a loja.</p><div id="cart-items" class="cart-items"></div><div class="cart-summary"><div><span>Subtotal</span><strong id="cart-subtotal">R$ 0,00</strong></div><div><span>Frete</span><strong id="cart-shipping">R$ 15,00</strong></div><div class="cart-total"><span>Total</span><strong id="cart-total">R$ 15,00</strong></div></div><button class="btn cart-checkout" id="cart-checkout" type="button">Finalizar pelo WhatsApp</button></section></div><button class="cart-fab" type="button" data-open-cart aria-label="Abrir sacola"><svg class="bag-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l1 13H4L5 8Z"></path><path d="M9 8a3 3 0 0 1 6 0"></path></svg><span class="cart-fab-count"><span class="cart-count">0</span></span></button><script>
+<div class="cart-overlay" id="cart-dialog" hidden><section class="cart-panel" role="dialog" aria-modal="true" aria-labelledby="cart-title"><div class="cart-head"><h2 id="cart-title">Sua sacola</h2><button class="cart-close" type="button" data-close-cart aria-label="Fechar sacola">×</button></div><p class="cart-demo-note">Valores demonstrativos para teste. Confirme os preços reais com a loja.</p><p id="cart-stock-notice" role="status"></p><div id="cart-items" class="cart-items"></div><div class="cart-summary"><div><span>Subtotal</span><strong id="cart-subtotal">R$ 0,00</strong></div><div><span>Frete</span><strong id="cart-shipping">R$ 15,00</strong></div><div class="cart-total"><span>Total</span><strong id="cart-total">R$ 15,00</strong></div></div><button class="btn cart-checkout" id="cart-checkout" type="button">Finalizar pelo WhatsApp</button></section></div><button class="cart-fab" type="button" data-open-cart aria-label="Abrir sacola"><svg class="bag-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l1 13H4L5 8Z"></path><path d="M9 8a3 3 0 0 1 6 0"></path></svg><span class="cart-fab-count"><span class="cart-count">0</span></span></button><script>
 const CONFIG={whatsapp:'553492054592',instagram:'https://www.instagram.com/secretglow_doce_momentos/',shipping:15};
 const fmt=value=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(Number(value)||0);const esc=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));const grid=document.getElementById('product-grid');const categoryNames={conjuntos:'Conjuntos',soutias:'Sutiãs',calcinhas:'Calcinhas',pijamas:'Pijamas',cama:'Roupas de cama',camisas:'Camisas masculinas',cuecas:'Cuecas',meias:'Meias'};let products=[];const liveInventory=true;let catalogReady=false;async function fetchInventory(){const response=await fetch('/api/products',{cache:'no-store'});if(!response.ok)throw new Error('Catálogo indisponível.');const body=await response.json();if(!Array.isArray(body.products))throw new Error('Catálogo inválido.');return body.products}
 function productImage(product){if(/^https?:\/\//i.test(product.image_url||''))return product.image_url||'';return product.image_url||''}function renderProducts(){grid.innerHTML=products.map(product=>{const sizes=Object.entries(product.size_stock||{}).filter(([size,qty])=>Number(qty)>0);const options=sizes.map(([size,qty])=>`<option value="${esc(size)}">${esc(size)}${liveInventory?` · ${qty} em estoque`:''}</option>`).join('');const sold=!sizes.length;const image=productImage(product);return `<article class="card${sold?' is-sold-out':''}" data-category="${esc(product.category)}"><div class="product-image"><img src="${esc(image)}" alt="${esc(product.name)}" loading="lazy">${sold?'<span class="product-sold-out-badge">Esgotado</span>':`<span class="product-label">${esc(product.label||categoryNames[product.category]||'Novidade')}</span>`}</div><div class="product-info"><small>${esc(categoryNames[product.category]||'Lingerie')}</small><h3>${esc(product.name)}</h3><p>${esc(product.description||'Consulte detalhes pelo WhatsApp.')}</p>${sold?'':`<label class="product-size">Tamanho <select class="product-size-select" aria-label="Tamanho de ${esc(product.name)}">${options}</select></label>`}<div class="product-order"><span class="price-demo">${fmt(product.price)}${product.is_demo?'<small>valor de teste</small>':''}</span><button class="add-to-cart" type="button" data-product-id="${esc(product.id)}" ${sold?'disabled':''}>${sold?'Esgotado':'Adicionar'}</button></div></div></article>`}).join('');CONFIG.products=Object.fromEntries(products.map(product=>[product.id,product]));renderCart()}
-const cartDialog=document.getElementById('cart-dialog');const cartItemsNode=document.getElementById('cart-items');let cart=[];try{cart=JSON.parse(localStorage.getItem('secretGlowCart')||'[]');if(!Array.isArray(cart))cart=[]}catch{cart=[]}function saveCart(){try{localStorage.setItem('secretGlowCart',JSON.stringify(cart))}catch{}}function renderCart(){if(!cartItemsNode||!catalogReady)return;cart=cart.map(item=>({...item,size:item.size||Object.keys(CONFIG.products?.[item.id]?.size_stock||{})[0]})).filter(item=>CONFIG.products?.[item.id]&&item.size&&Number.isInteger(item.qty)&&item.qty>0);saveCart();document.querySelectorAll('.cart-count').forEach(node=>node.textContent=String(cart.reduce((sum,item)=>sum+item.qty,0)));cartItemsNode.replaceChildren();if(!cart.length){const empty=document.createElement('p');empty.className='cart-empty';empty.textContent='Sua sacola está vazia. Escolha suas peças favoritas.';cartItemsNode.append(empty)}else{cart.forEach(item=>{const product=CONFIG.products[item.id];const row=document.createElement('article');row.className='cart-item';row.innerHTML=`<img src="${esc(productImage(product))}" alt="${esc(product.name)}"><div><h3>${esc(product.name)}</h3><p>Tamanho ${esc(item.size)} · ${fmt(product.price)} cada</p><div class="qty-controls"><button type="button" data-key="${esc(item.id)}|${esc(item.size)}" data-qty="-1" aria-label="Diminuir quantidade">−</button><span>${item.qty}</span><button type="button" data-key="${esc(item.id)}|${esc(item.size)}" data-qty="1" aria-label="Aumentar quantidade">+</button></div></div><button type="button" class="remove-item" data-key="${esc(item.id)}|${esc(item.size)}" aria-label="Remover ${esc(product.name)}">×</button>`;cartItemsNode.append(row)})}const subtotal=cart.reduce((sum,item)=>sum+CONFIG.products[item.id].price*item.qty,0);document.getElementById('cart-subtotal').textContent=fmt(subtotal);document.getElementById('cart-shipping').textContent=fmt(CONFIG.shipping);document.getElementById('cart-total').textContent=fmt(subtotal+CONFIG.shipping);document.getElementById('cart-checkout').disabled=!cart.length}
-function openCart(){cartDialog.hidden=false;document.body.style.overflow='hidden';document.querySelector('[data-close-cart]').focus()}function closeCart(){cartDialog.hidden=true;document.body.style.overflow=''}document.querySelectorAll('[data-open-cart]').forEach(button=>button.addEventListener('click',openCart));document.querySelectorAll('[data-close-cart]').forEach(button=>button.addEventListener('click',closeCart));cartDialog.addEventListener('click',event=>{if(event.target===cartDialog)closeCart()});document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!cartDialog.hidden)closeCart()});grid.addEventListener('click',event=>{const button=event.target.closest('.add-to-cart');if(!button||button.disabled)return;const size=button.closest('.card').querySelector('.product-size-select').value;const item=cart.find(entry=>entry.id===button.dataset.productId&&entry.size===size);const stock=Number(CONFIG.products[button.dataset.productId].size_stock?.[size]||0);if(item&&item.qty>=stock){button.textContent='Limite do estoque';setTimeout(()=>button.textContent='Adicionar',1300);return}if(item)item.qty++;else cart.push({id:button.dataset.productId,size,qty:1});renderCart();button.textContent='Adicionado!';setTimeout(()=>button.textContent='Adicionar',1100)});cartItemsNode.addEventListener('click',event=>{const qtyButton=event.target.closest('[data-qty]');const removeButton=event.target.closest('[data-key].remove-item');if(qtyButton){const [id,size]=qtyButton.dataset.key.split('|');const item=cart.find(entry=>entry.id===id&&entry.size===size);if(item)item.qty+=Number(qtyButton.dataset.qty);cart=cart.filter(entry=>entry.qty>0);renderCart()}if(removeButton){const [id,size]=removeButton.dataset.key.split('|');cart=cart.filter(entry=>entry.id!==id||entry.size!==size);renderCart()}});document.getElementById('cart-checkout').addEventListener('click',async()=>{
-  if(!cart.length)return;
-  const button=document.getElementById('cart-checkout');button.disabled=true;
+const cartDialog=document.getElementById('cart-dialog');
+const cartItemsNode=document.getElementById('cart-items');
+const cartStockNotice=document.getElementById('cart-stock-notice');
+const checkoutButton=document.getElementById('cart-checkout');
+const MAX_PER_VARIANT=99; // mesmo teto aceito pela API de pedidos
+let cart=[],checkoutInProgress=false;
+try{cart=JSON.parse(localStorage.getItem('secretGlowCart')||'[]');if(!Array.isArray(cart))cart=[]}catch{cart=[]}
+function saveCart(){try{localStorage.setItem('secretGlowCart',JSON.stringify(cart))}catch{}}
+function cartProduct(id){
+  return CONFIG.products&&Object.hasOwn(CONFIG.products,id)?CONFIG.products[id]:null;
+}
+function stockLimit(id,size){
+  const sizes=cartProduct(id)?.size_stock;
+  const stock=sizes&&Object.hasOwn(sizes,size)?sizes[size]:0;
+  return Number.isInteger(stock)&&stock>0?Math.min(stock,MAX_PER_VARIANT):0;
+}
+function reconcileCart(){
+  const adjusted=[];
+  cart=cart.flatMap(item=>{
+    if(!item||typeof item.id!=='string'||!Number.isInteger(item.qty)||item.qty<1)return [];
+    const product=cartProduct(item.id);
+    const size=item.size||Object.keys(product?.size_stock||{})[0];
+    const qty=Math.min(item.qty,stockLimit(item.id,size));
+    if(qty<item.qty)adjusted.push(product
+      ? `${product.name} (${size}): ${qty?`quantidade ajustada para ${qty}`:'sem estoque, removido da sacola'}.`
+      : 'Um produto saiu do catálogo e foi removido da sacola.');
+    return qty>0?[{id:item.id,size,qty}]:[];
+  });
+  if(adjusted.length)cartStockNotice.textContent=adjusted.join(' ');
+}
+function renderCart(){
+  if(!catalogReady)return;
+  reconcileCart();
+  saveCart();
+  document.querySelectorAll('.cart-count').forEach(node=>node.textContent=String(cart.reduce((sum,item)=>sum+item.qty,0)));
+  cartItemsNode.replaceChildren();
+  if(!cart.length){
+    const empty=document.createElement('p');empty.className='cart-empty';empty.textContent='Sua sacola está vazia. Escolha suas peças favoritas.';cartItemsNode.append(empty);
+  }else{
+    for(const item of cart){
+      const product=cartProduct(item.id);
+      const limit=stockLimit(item.id,item.size);
+      const atLimit=item.qty>=limit;
+      const key=esc(item.id)+'|'+esc(item.size);
+      const row=document.createElement('article');
+      row.className='cart-item';
+      row.innerHTML=`<img src="${esc(productImage(product))}" alt="${esc(product.name)}"><div><h3>${esc(product.name)}</h3><p>Tamanho ${esc(item.size)} · ${fmt(product.price)} cada</p><div class="qty-controls"><button type="button" data-key="${key}" data-qty="-1" aria-label="Diminuir quantidade">−</button><span>${item.qty}</span><button type="button" data-key="${key}" data-qty="1" aria-label="Aumentar quantidade"${atLimit?' disabled':''}>+</button></div>${atLimit?'<p class="cart-stock-limit">Limite disponível atingido</p>':''}</div><button type="button" class="remove-item" data-key="${key}" aria-label="Remover ${esc(product.name)}">×</button>`;
+      cartItemsNode.append(row);
+    }
+  }
+  const subtotal=cart.reduce((sum,item)=>sum+cartProduct(item.id).price*item.qty,0);
+  document.getElementById('cart-subtotal').textContent=fmt(subtotal);
+  document.getElementById('cart-shipping').textContent=fmt(CONFIG.shipping);
+  document.getElementById('cart-total').textContent=fmt(subtotal+CONFIG.shipping);
+  checkoutButton.disabled=checkoutInProgress||!cart.length;
+}
+function openCart(){
+  cartDialog.hidden=false;document.body.style.overflow='hidden';document.querySelector('[data-close-cart]').focus();
+  refreshVisibleInventory();
+}
+function closeCart(){cartDialog.hidden=true;document.body.style.overflow=''}
+document.querySelectorAll('[data-open-cart]').forEach(button=>button.addEventListener('click',openCart));
+document.querySelectorAll('[data-close-cart]').forEach(button=>button.addEventListener('click',closeCart));
+cartDialog.addEventListener('click',event=>{if(event.target===cartDialog)closeCart()});
+document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!cartDialog.hidden)closeCart()});
+grid.addEventListener('click',event=>{
+  const button=event.target.closest('.add-to-cart');
+  if(!button||button.disabled||checkoutInProgress)return;
+  const id=button.dataset.productId;
+  const size=button.closest('.card').querySelector('.product-size-select').value;
+  const item=cart.find(entry=>entry.id===id&&entry.size===size);
+  if((item?.qty||0)>=stockLimit(id,size)){
+    button.textContent='Limite do estoque';
+    setTimeout(()=>button.textContent='Adicionar',1300);
+    return;
+  }
+  if(item)item.qty++;else cart.push({id,size,qty:1});
+  renderCart();button.textContent='Adicionado!';setTimeout(()=>button.textContent='Adicionar',1100);
+});
+cartItemsNode.addEventListener('click',event=>{
+  const button=event.target.closest('[data-qty],.remove-item[data-key]');
+  if(!button||button.disabled||checkoutInProgress)return;
+  const key=button.dataset.key;
+  const [id,size]=key.split('|');
+  const item=cart.find(entry=>entry.id===id&&entry.size===size);
+  if(!item)return;
+  const change=Number(button.dataset.qty);
+  if(change>0&&item.qty>=stockLimit(id,size))return;
+  const focused=document.activeElement===button;
+  if(button.classList.contains('remove-item'))item.qty=0;
+  else item.qty+=change;
+  cart=cart.filter(entry=>entry.qty>0);
+  renderCart();
+  if(focused){
+    const controls=[...cartItemsNode.querySelectorAll('button[data-key]:not(:disabled)')].filter(control=>control.dataset.key===key);
+    (controls.find(control=>control.dataset.qty===button.dataset.qty)||controls[0]||document.querySelector('[data-close-cart]')).focus();
+  }
+});
+checkoutButton.addEventListener('click',async()=>{
+  if(!cart.length||checkoutInProgress)return;
+  checkoutInProgress=true;
+  checkoutButton.disabled=true;
   let storageKey='secretGlowPendingOrder';
   try {
     const items=cart.map(({id,size,qty})=>({id,size,qty}));
@@ -51,7 +153,7 @@ function openCart(){cartDialog.hidden=false;document.body.style.overflow='hidden
     const message=`Olá! Quero fazer este pedido na Secret Glow:\n\nCódigo: ${order.id}\n${lines.join('\n')}\n\nSubtotal: ${fmt(order.subtotal_cents/100)}\nFrete: ${fmt(order.shipping_cents/100)}\nTOTAL: ${fmt((order.subtotal_cents+order.shipping_cents)/100)}\n\nEstoque sujeito a confirmação da loja.${demo?'\n\n*Valores demonstrativos para teste; por favor, confirme preços e disponibilidade.*':''}`;
     location.assign(`https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(message)}`);
   } catch { alert('Não foi possível registrar o pedido. Tente novamente.'); }
-  finally {button.disabled=!cart.length}
+  finally {checkoutInProgress=false;checkoutButton.disabled=!cart.length}
 });
 const catalogStatus=document.createElement('p');
 catalogStatus.className='catalog-demo-note';catalogStatus.setAttribute('role','status');catalogStatus.textContent='Carregando catálogo…';
